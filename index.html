@@ -92,6 +92,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ap{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
 .ap svg{width:64px;height:64px;display:block}
 .big svg{width:120px;height:120px;display:block;margin:0 auto 8px}
+.sv{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:inherit;opacity:.85;text-decoration:underline}
+.mn{font-size:13px;opacity:.85;margin:2px 4px 6px;word-break:break-word}
 dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,5,25,.6)}
 dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -208,7 +210,7 @@ async function loadMsgs(){
 }
 function subscribe(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){loadMsgs()}).subscribe()}
 function conv(o){return msgs.filter(function(x){return x.sender_id==o||x.receiver_id==o})}
-function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail"})[l.kind]}
+function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail",audio:"🎵 Music"})[l.kind]}
 
 /* ---------- screens ---------- */
 function setTab(v){view=v;$("t1").setAttribute("aria-current",v=="d");$("t2").setAttribute("aria-current",v=="c")}
@@ -234,12 +236,13 @@ function draw(){
 function renderMsgs(){
  var e=$("ms");if(!e)return;
  e.innerHTML=conv(open).map(function(x){var mine=x.sender_id==me.id;
-  var b=x.kind=="image"?'<img src="'+esc(x.url||"")+'" alt="Photo">':x.kind=="video"?'<video src="'+esc(x.url||"")+'" controls playsinline></video>':x.kind=="voice"?'<audio src="'+esc(x.url||"")+'" controls></audio>':esc(x.body);
+  var b=x.kind=="image"?'<img src="'+esc(x.url||"")+'" alt="Photo">':x.kind=="video"?'<video src="'+esc(x.url||"")+'" controls playsinline></video>':x.kind=="voice"?'<audio src="'+esc(x.url||"")+'" controls></audio>':x.kind=="audio"?'<div class="mn">🎵 '+esc(x.file_name||"Music")+'</div><audio src="'+esc(x.url||"")+'" controls></audio>':esc(x.body);
+  if(x.file_path)b+='<br><a class="sv" href="#" data-s="'+x.id+'">⬇ Save to phone</a>';
   return '<div class="m'+(mine?" me":"")+(x.kind!="text"?" media":"")+'" data-id="'+x.id+'">'+b+(x.edited?'<span class="ed">edited</span>':"")+'</div>'}).join("");
  e.scrollTop=1e6}
 function thread(){
  var p=people[open],to=open,m=$("main");
- m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><label class="ic" aria-label="Send photo or video">📷<input type="file" id="fl" accept="image/*,video/*" hidden></label><button class="ic" id="mc" aria-label="Record voicemail">🎤</button><input id="in" placeholder="Write a message" aria-label="Message"><button id="sd" aria-label="Send">'+PL+'</button></div><div class="rb" id="rb" hidden><button class="ic" id="rx" aria-label="Delete recording">🗑</button><span id="rt">●</span><button id="rs" aria-label="Send voicemail">'+PL+'</button></div></div>';
+ m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><label class="ic" aria-label="Send photo, video or music">📎<input type="file" id="fl" accept="image/*,video/*,audio/*" hidden></label><button class="ic" id="mc" aria-label="Record voicemail">🎤</button><input id="in" placeholder="Write a message" aria-label="Message"><button id="sd" aria-label="Send">'+PL+'</button></div><div class="rb" id="rb" hidden><button class="ic" id="rx" aria-label="Delete recording">🗑</button><span id="rt">●</span><button id="rs" aria-label="Send voicemail">'+PL+'</button></div></div>';
  renderMsgs();
  var ed=null,mn=null,tm=null,px=0,py=0,cp=$("in").parentNode,rbE=$("rb"),rtE=$("rt"),ebE=$("eb");
  var rec=null,rch=[],keep=false,tt=null,t0=0,sx=0;
@@ -256,20 +259,29 @@ function thread(){
   var pth=me.id+"/"+Date.now()+"-"+ext;
   var r=await sb.storage.from("media").upload(pth,file,{contentType:type.split(";")[0]});
   if(r.error){toast("Upload failed");return}
-  var q=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:kind,file_path:pth});
+  var q=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:kind,file_path:pth,file_name:kind=="voice"?null:file.name});
   if(q.error)toast("Not sent");loadMsgs()}
- $("fl").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>10e6){toast("Max file size is 10 MB");return}up(f,f.type.indexOf("video")==0?"video":"image",f.type||"image/jpeg");this.value=""};
+ $("fl").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>50e6){toast("Max file size is 50 MB");return}
+  var isA=f.type.indexOf("audio")==0||/\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name),k=f.type.indexOf("video")==0?"video":isA?"audio":"image";
+  toast("Sending…");up(f,k,f.type||(isA?"audio/mpeg":"image/jpeg"));this.value=""};
+ async function save(id){var x=msgs.filter(function(q){return q.id==id})[0];if(!x||!x.file_path)return;var nm=x.file_name||x.file_path.split("/").pop();
+  var r=await sb.storage.from("media").createSignedUrl(x.file_path,120,{download:nm});
+  if(r.error||!r.data){toast("Could not save");return}
+  var l=document.createElement("a");l.href=r.data.signedUrl;l.download=nm;document.body.appendChild(l);l.click();l.remove();toast("Saving to your phone…")}
  function menu(id){var d=$("mdlg");if(d.open)return;var x=msgs.filter(function(q){return q.id==id})[0];if(!x)return;var mine=x.sender_id==me.id,h="";
   if(x.kind=="text")h+='<button data-a="copy">Copy</button>';
   if(mine&&x.kind=="text")h+='<button data-a="edit">Edit</button>';
+  if(x.file_path)h+='<button data-a="save">Save to phone</button>';
   if(mine)h+='<button data-a="del" class="dng">Delete</button>';
   if(!h)return;mn=x;$("mb").innerHTML=h+'<button data-a="x" class="gh">Cancel</button>';d.showModal()}
  $("mb").onclick=async function(e){var a=e.target.dataset.a;if(!a)return;$("mdlg").close();var x=mn;if(!x)return;
   if(a=="copy")copyText(x.body);
+  if(a=="save")save(x.id);
   if(a=="edit"){ed=x.id;$("in").value=x.body;$("sd").setAttribute("aria-label","Save edit");ebE.hidden=false;$("in").focus()}
   if(a=="del"){await sb.from("messages").delete().eq("id",x.id);if(x.file_path)sb.storage.from("media").remove([x.file_path]);if(ed==x.id)endEdit();loadMsgs();toast("Deleted")}};
  $("ec").onclick=endEdit;
  var ms=$("ms");
+ ms.onclick=function(e){var s=e.target.closest(".sv");if(s){e.preventDefault();save(s.dataset.s)}};
  ms.onpointerdown=function(e){var el=e.target.closest(".m");if(!el)return;px=e.clientX;py=e.clientY;var id=el.dataset.id;clr();tm=setTimeout(function(){menu(id)},500)};
  ms.onpointermove=function(e){if(Math.abs(e.clientX-px)+Math.abs(e.clientY-py)>12)clr()};
  ms.onpointerup=clr;ms.onpointercancel=clr;ms.onscroll=clr;
