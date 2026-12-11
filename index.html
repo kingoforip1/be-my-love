@@ -94,6 +94,21 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .big svg{width:120px;height:120px;display:block;margin:0 auto 8px}
 .sv{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:inherit;opacity:.85;text-decoration:underline}
 .mn{font-size:13px;opacity:.85;margin:2px 4px 6px;word-break:break-word}
+.compose{align-items:center;gap:6px}
+.compose .ic{width:40px;height:40px;font-size:18px}
+.compose #mc{background:var(--love);color:#fff;border:0;touch-action:none;-webkit-user-select:none;user-select:none}
+#rt{flex:1;text-align:center;color:var(--love);font-weight:700;font-size:15px}
+.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:8px}
+.sheet button{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 4px;color:var(--ink);font:600 13px "DM Sans",sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sheet b{font-size:24px;font-weight:400}
+.pn{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:8px;padding:8px}
+.pt{display:flex;gap:6px;margin-bottom:6px}
+.pt button{flex:1;padding:8px;border-radius:99px;border:0;background:var(--bg);color:var(--ink);font:700 14px "DM Sans",sans-serif;cursor:pointer}
+.pt button[aria-pressed="true"]{background:var(--love);color:#fff}
+.pg{display:grid;grid-template-columns:repeat(8,1fr);max-height:190px;overflow:auto;font-size:24px;text-align:center}
+.pg span{padding:5px 0;cursor:pointer}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:190px;overflow:auto}
+.sg img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:var(--bg);cursor:pointer}
 dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,5,25,.6)}
 dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -210,7 +225,7 @@ async function loadMsgs(){
 }
 function subscribe(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){loadMsgs()}).subscribe()}
 function conv(o){return msgs.filter(function(x){return x.sender_id==o||x.receiver_id==o})}
-function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail",audio:"🎵 Music"})[l.kind]}
+function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail",audio:"🎵 Music",file:"📄 File"})[l.kind]}
 
 /* ---------- screens ---------- */
 function setTab(v){view=v;$("t1").setAttribute("aria-current",v=="d");$("t2").setAttribute("aria-current",v=="c")}
@@ -236,49 +251,62 @@ function draw(){
 function renderMsgs(){
  var e=$("ms");if(!e)return;
  e.innerHTML=conv(open).map(function(x){var mine=x.sender_id==me.id;
-  var b=x.kind=="image"?'<img src="'+esc(x.url||"")+'" alt="Photo">':x.kind=="video"?'<video src="'+esc(x.url||"")+'" controls playsinline></video>':x.kind=="voice"?'<audio src="'+esc(x.url||"")+'" controls></audio>':x.kind=="audio"?'<div class="mn">🎵 '+esc(x.file_name||"Music")+'</div><audio src="'+esc(x.url||"")+'" controls></audio>':esc(x.body);
+  var b=x.kind=="image"?'<img src="'+esc(x.url||"")+'" alt="Photo">':x.kind=="video"?'<video src="'+esc(x.url||"")+'" controls playsinline></video>':x.kind=="voice"?'<audio src="'+esc(x.url||"")+'" controls></audio>':x.kind=="audio"?'<div class="mn">🎵 '+esc(x.file_name||"Music")+'</div><audio src="'+esc(x.url||"")+'" controls></audio>':x.kind=="file"?'<div class="mn">📄 '+esc(x.file_name||"File")+'</div>':esc(x.body).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>');
   if(x.file_path)b+='<br><a class="sv" href="#" data-s="'+x.id+'">⬇ Save to phone</a>';
   return '<div class="m'+(mine?" me":"")+(x.kind!="text"?" media":"")+'" data-id="'+x.id+'">'+b+(x.edited?'<span class="ed">edited</span>':"")+'</div>'}).join("");
  e.scrollTop=1e6}
+var stk=[];try{stk=JSON.parse(localStorage.getItem("stk")||"[]")}catch(e){}
+var EM="😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 😎 🤩 🥳 😏 😒 😔 😢 😭 😤 😡 🤯 😱 😴 🤔 🤗 🤭 😬 🙄 🤤 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💞 💓 💗 💖 💘 💝 🔥 ✨ ⭐ 🎉 🎶 👍 👎 👏 🙌 🙏 💪 👋 ✌️ 🤞 🤝 🫶 👀 💋 🌹 🌸 🍷 🍕 🍔 ☕ 🎁 🎂 🌍 ☀️ 🌙 ⚽ 💯 ✅ ❌".split(" ");
+function kindOf(f){var n=f.name||"";if(f.type.indexOf("video")==0)return"video";if(f.type.indexOf("image")==0)return"image";if(f.type.indexOf("audio")==0||/\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(n))return"audio";return"file"}
 function thread(){
  var p=people[open],to=open,m=$("main");
- m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><label class="ic" aria-label="Send photo, video or music">📎<input type="file" id="fl" accept="image/*,video/*,audio/*" hidden></label><button class="ic" id="mc" aria-label="Record voicemail">🎤</button><input id="in" placeholder="Write a message" aria-label="Message"><button id="sd" aria-label="Send">'+PL+'</button></div><div class="rb" id="rb" hidden><button class="ic" id="rx" aria-label="Delete recording">🗑</button><span id="rt">●</span><button id="rs" aria-label="Send voicemail">'+PL+'</button></div></div>';
+ m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><button class="ic" id="em" aria-label="Emoji and stickers">😊</button><input id="in" placeholder="Message" aria-label="Message"><span id="rt" hidden></span><button class="ic" id="cl" aria-label="Attach">📎</button><button class="ic" id="cm" aria-label="Camera">📷</button><button class="ic" id="mc" aria-label="Hold to record voicemail">🎤</button></div><div class="sheet" id="sh" hidden><button data-o="1"><b>🖼️</b>Gallery</button><button data-o="2"><b>📷</b>Camera</button><button data-o="3"><b>🎧</b>Audio</button><button data-o="4"><b>📄</b>Document</button><button data-o="5"><b>📍</b>Location</button></div><div class="pn" id="pn" hidden><div class="pt"><button data-t="e">Emoji</button><button data-t="s">Stickers</button><button data-t="g">GIF</button></div><div id="pb"></div></div><input type="file" id="f1" accept="image/*,video/*" hidden><input type="file" id="f2" accept="image/*,video/*" capture="environment" hidden><input type="file" id="f3" accept="audio/*" hidden><input type="file" id="f4" hidden></div>';
  renderMsgs();
- var ed=null,mn=null,tm=null,px=0,py=0,cp=$("in").parentNode,rbE=$("rb"),rtE=$("rt"),ebE=$("eb");
- var rec=null,rch=[],keep=false,tt=null,t0=0,sx=0;
+ var ed=null,mn=null,tm=null,px=0,py=0,sx=0,t0=0,tt=null,rec=null,rch=[],keep=false,hold=false,canc=false,tab="e";
+ var inE=$("in"),mc=$("mc"),rtE=$("rt"),ebE=$("eb");
  function clr(){clearTimeout(tm)}
- function endEdit(){ed=null;$("in").value="";$("sd").setAttribute("aria-label","Send");ebE.hidden=true}
- async function send(){
-  var v=$("in").value.trim();if(!v)return;
+ function closeAll(){$("sh").hidden=true;$("pn").hidden=true}
+ function typing(){var has=inE.value.trim().length>0;mc.innerHTML=has?PL:"🎤";mc.setAttribute("aria-label",has?"Send":"Hold to record voicemail");$("cm").hidden=has}
+ function endEdit(){ed=null;inE.value="";ebE.hidden=true;typing()}
+ async function sendText(v){var r=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:"text",body:v});if(r.error)toast("Not sent");loadMsgs()}
+ async function send(){var v=inE.value.trim();if(!v)return;
   if(ed){await sb.from("messages").update({body:v,edited:true}).eq("id",ed);endEdit();loadMsgs();return}
-  $("in").value="";
-  var r=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:"text",body:v});
-  if(r.error)toast("Not sent");loadMsgs()}
+  inE.value="";typing();sendText(v)}
  async function up(file,kind,type){
-  var ext=kind=="voice"?(type.indexOf("mp4")>=0?"m4a":"webm"):file.name.replace(/[^\w.]/g,"_");
+  var ext=kind=="voice"?"vm."+(type.indexOf("mp4")>=0?"m4a":"webm"):(file.name||"file").replace(/[^\w.]/g,"_");
   var pth=me.id+"/"+Date.now()+"-"+ext;
-  var r=await sb.storage.from("media").upload(pth,file,{contentType:type.split(";")[0]});
+  var r=await sb.storage.from("media").upload(pth,file,{contentType:type.split(";")[0]||"application/octet-stream"});
   if(r.error){toast("Upload failed");return}
-  var q=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:kind,file_path:pth,file_name:kind=="voice"?null:file.name});
+  var q=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:kind,file_path:pth,file_name:kind=="voice"?null:(file.name||null)});
   if(q.error)toast("Not sent");loadMsgs()}
- $("fl").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>50e6){toast("Max file size is 50 MB");return}
-  var isA=f.type.indexOf("audio")==0||/\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name),k=f.type.indexOf("video")==0?"video":isA?"audio":"image";
-  toast("Sending…");up(f,k,f.type||(isA?"audio/mpeg":"image/jpeg"));this.value=""};
+ async function sendRef(path){var q=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:"image",file_path:path,file_name:"sticker"});if(q.error)toast("Not sent");loadMsgs()}
+ function loc(){if(!navigator.geolocation){toast("Location not available");return}toast("Getting location…");
+  navigator.geolocation.getCurrentPosition(function(g){sendText("📍 My location: https://maps.google.com/?q="+g.coords.latitude+","+g.coords.longitude)},function(){toast("Location blocked. Allow it in your browser settings.")},{enableHighAccuracy:true,timeout:15000})}
  async function save(id){var x=msgs.filter(function(q){return q.id==id})[0];if(!x||!x.file_path)return;var nm=x.file_name||x.file_path.split("/").pop();
   var r=await sb.storage.from("media").createSignedUrl(x.file_path,120,{download:nm});
   if(r.error||!r.data){toast("Could not save");return}
   var l=document.createElement("a");l.href=r.data.signedUrl;l.download=nm;document.body.appendChild(l);l.click();l.remove();toast("Saving to your phone…")}
+ async function panel(t){tab=t;$("pn").querySelectorAll(".pt button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t==t)});var pb=$("pb");
+  if(t=="e"){pb.innerHTML='<div class="pg">'+EM.map(function(e){return"<span>"+e+"</span>"}).join("")+'</div>';pb.firstChild.onclick=function(e){if(e.target.tagName=="SPAN"){inE.value+=e.target.textContent;typing()}}}
+  else if(t=="s"){
+   if(!stk.length){pb.innerHTML='<p class="small">No stickers yet. Press and hold any photo in a chat and choose Save as sticker.</p>';return}
+   pb.innerHTML='<p class="small">Loading…</p>';var u=await sb.storage.from("media").createSignedUrls(stk,3600);
+   pb.innerHTML='<div class="sg">'+(u.data||[]).map(function(x){return'<img data-p="'+esc(x.path)+'" src="'+esc(x.signedUrl||"")+'" alt="Sticker">'}).join("")+'</div>';
+   pb.firstChild.onclick=function(e){if(e.target.dataset.p){closeAll();sendRef(e.target.dataset.p)}}}
+  else pb.innerHTML='<p class="small">GIFs are coming soon. We still need to connect a free GIF service.</p>'}
  function menu(id){var d=$("mdlg");if(d.open)return;var x=msgs.filter(function(q){return q.id==id})[0];if(!x)return;var mine=x.sender_id==me.id,h="";
   if(x.kind=="text")h+='<button data-a="copy">Copy</button>';
   if(mine&&x.kind=="text")h+='<button data-a="edit">Edit</button>';
+  if(x.kind=="image")h+='<button data-a="stk">Save as sticker</button>';
   if(x.file_path)h+='<button data-a="save">Save to phone</button>';
   if(mine)h+='<button data-a="del" class="dng">Delete</button>';
   if(!h)return;mn=x;$("mb").innerHTML=h+'<button data-a="x" class="gh">Cancel</button>';d.showModal()}
  $("mb").onclick=async function(e){var a=e.target.dataset.a;if(!a)return;$("mdlg").close();var x=mn;if(!x)return;
   if(a=="copy")copyText(x.body);
   if(a=="save")save(x.id);
-  if(a=="edit"){ed=x.id;$("in").value=x.body;$("sd").setAttribute("aria-label","Save edit");ebE.hidden=false;$("in").focus()}
-  if(a=="del"){await sb.from("messages").delete().eq("id",x.id);if(x.file_path)sb.storage.from("media").remove([x.file_path]);if(ed==x.id)endEdit();loadMsgs();toast("Deleted")}};
+  if(a=="stk"){if(stk.indexOf(x.file_path)<0){stk.push(x.file_path);try{localStorage.setItem("stk",JSON.stringify(stk))}catch(e){}}toast("Saved to your stickers")}
+  if(a=="edit"){ed=x.id;inE.value=x.body;typing();ebE.hidden=false;inE.focus()}
+  if(a=="del"){await sb.from("messages").delete().eq("id",x.id);if(ed==x.id)endEdit();loadMsgs();toast("Deleted")}};
  $("ec").onclick=endEdit;
  var ms=$("ms");
  ms.onclick=function(e){var s=e.target.closest(".sv");if(s){e.preventDefault();save(s.dataset.s)}};
@@ -287,28 +315,40 @@ function thread(){
  ms.onpointerup=clr;ms.onpointercancel=clr;ms.onscroll=clr;
  ms.oncontextmenu=function(e){var el=e.target.closest(".m");if(el){e.preventDefault();clr();menu(el.dataset.id)}};
  $("bk").onclick=function(){if(rec){keep=false;rec.stop()}open=null;draw()};
- function recUI(on){clearInterval(tt);rbE.hidden=!on;cp.hidden=on;rbE.style.transform=""}
+ /* attach, camera, emoji */
+ $("cl").onclick=function(){var o=$("sh").hidden;closeAll();$("sh").hidden=!o};
+ $("cm").onclick=function(){closeAll();$("f2").click()};
+ $("sh").onclick=function(e){var b=e.target.closest("button");if(!b)return;closeAll();if(b.dataset.o=="5")loc();else $("f"+b.dataset.o).click()};
+ $("em").onclick=function(){var o=$("pn").hidden;closeAll();if(o){$("pn").hidden=false;panel(tab)}};
+ $("pn").querySelector(".pt").onclick=function(e){if(e.target.dataset.t)panel(e.target.dataset.t)};
+ ["f1","f2","f3","f4"].forEach(function(id){$(id).onchange=function(){var f=this.files[0];this.value="";if(!f)return;if(f.size>50e6){toast("Max file size is 50 MB");return}toast("Sending…");var k=kindOf(f);up(f,k,f.type||(k=="audio"?"audio/mpeg":""))}});
+ /* hold to record, slide left to cancel */
+ function rtTxt(){var q=Math.floor((Date.now()-t0)/1000);rtE.textContent=canc?"🗑 Release to cancel":"● "+Math.floor(q/60)+":"+("0"+q%60).slice(-2)+"   ‹ Slide to cancel"}
+ function recUI(on){clearInterval(tt);inE.hidden=on;$("em").hidden=on;$("cl").hidden=on;rtE.hidden=!on;if(on)$("cm").hidden=true;else typing()}
  function finish(save){keep=save;if(rec)rec.stop()}
- $("mc").onclick=function(){
-  if(rec)return;
-  if(!navigator.mediaDevices||!window.MediaRecorder){dlg("Voicemail not available","This browser can’t record audio. Try Chrome or Safari.");return}
+ function startRec(){
+  if(!navigator.mediaDevices||!window.MediaRecorder){hold=false;dlg("Voicemail not available","This browser can’t record audio. Try Chrome or Safari.");return}
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+   if(!hold){s.getTracks().forEach(function(t){t.stop()});toast("Hold the mic button to record");return}
    rch=[];keep=false;var r0=new MediaRecorder(s);rec=r0;
    r0.ondataavailable=function(e){rch.push(e.data)};
-   r0.onstop=function(){s.getTracks().forEach(function(t){t.stop()});var mt=r0.mimeType||"audio/webm";rec=null;recUI(false);
+   r0.onstop=function(){s.getTracks().forEach(function(t){t.stop()});var mt=r0.mimeType||"audio/webm",dur=Date.now()-t0;rec=null;recUI(false);
     if(!keep){toast("Recording deleted");return}
+    if(dur<800){toast("Hold longer to record");return}
     up(new Blob(rch,{type:mt}),"voice",mt)};
-   r0.start();recUI(true);t0=Date.now();rtE.textContent="● 0:00  Swipe to delete";
-   tt=setInterval(function(){var q=Math.floor((Date.now()-t0)/1000);rtE.textContent="● "+Math.floor(q/60)+":"+("0"+q%60).slice(-2)+"  Swipe to delete"},500)
-  }).catch(function(){dlg("Microphone blocked","Allow microphone access for this page to send a voicemail.")})};
- $("rs").onclick=function(){finish(true)};$("rx").onclick=function(){finish(false)};
- rbE.onpointerdown=function(e){sx=e.clientX};
- rbE.onpointermove=function(e){if(e.buttons||e.pointerType=="touch")rbE.style.transform="translateX("+(e.clientX-sx)+"px)"};
- rbE.onpointerup=function(e){if(Math.abs(e.clientX-sx)>70)finish(false);else rbE.style.transform=""};
- rbE.onpointercancel=function(){rbE.style.transform=""};
- $("sd").onclick=send;$("in").onkeydown=function(e){if(e.key=="Enter")send()};
+   r0.start();t0=Date.now();recUI(true);rtTxt();tt=setInterval(rtTxt,300)
+  }).catch(function(){hold=false;dlg("Microphone blocked","Allow microphone access for this page to send a voicemail.")})}
+ mc.oncontextmenu=function(e){e.preventDefault()};
+ mc.onpointerdown=function(e){if(inE.value.trim())return;e.preventDefault();closeAll();try{mc.setPointerCapture(e.pointerId)}catch(x){}sx=e.clientX;canc=false;hold=true;startRec()};
+ mc.onpointermove=function(e){if(!hold)return;canc=e.clientX-sx<-70;if(rec)rtTxt()};
+ mc.onpointerup=function(){if(!hold)return;hold=false;finish(!canc)};
+ mc.onpointercancel=function(){if(!hold)return;hold=false;finish(false)};
+ mc.onclick=function(){if(inE.value.trim())send()};
+ inE.oninput=typing;inE.onkeydown=function(e){if(e.key=="Enter")send()};
+ inE.onfocus=closeAll;
  var msg="Chat, likes and voicemail stay free. Voice and video calls are the only paid feature. Calls are coming soon.";
  $("cv").onclick=function(){dlg("Voice calls are paid",msg)};$("cc").onclick=function(){dlg("Video calls are paid",msg)};
+ typing();
 }
 boot();
 </script>
