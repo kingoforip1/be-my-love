@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Be My Love</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23D9215B'/%3E%3Cpath fill='white' d='M12 19l-1-.9C7 14.700 5 13 5 10.500 5 8.500 6.500 7 8.400 7c1.400 0 2.700.8 3.600 2 .9-1.200 2.200-2 3.600-2C17.500 7 19 8.500 19 10.500c0 2.500-2 4.200-6 7.600z'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Be My Love is a dating app prototype where chatting, likes and voicemail are free and only voice and video calls are paid. Browse sample profiles, like or pass, match and chat. Looks like a warm, rounded mobile dating app. Also known as a free chat dating app demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF1EE;--ink:#2A1330;--muted:#7A6580;--card:#fff;--love:#D9215B;--onlove:#fff;--gold:#F0B33A;--line:#EBDAD6;--mine:#D9215B;--theirs:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B0F20;--ink:#F6E9F0;--muted:#B49BBA;--card:#2A1830;--line:#3D2845;--theirs:#2A1830}}
+:root[data-theme="dark"]{--bg:#1B0F20;--ink:#F6E9F0;--muted:#B49BBA;--card:#2A1830;--line:#3D2845;--theirs:#2A1830}
+*{box-sizing:border-box;margin:0}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans",system-ui,sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px}
+header h1{font-size:26px;font-weight:800;color:var(--love)}
+.free{font-size:13px;color:var(--muted)}
+main{flex:1;overflow-y:auto;padding:8px 18px 18px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;padding:14px 0;background:none;border:0;color:var(--muted);font:600 15px "DM Sans",sans-serif;cursor:pointer}
+nav button[aria-current="true"]{color:var(--love);box-shadow:inset 0 3px 0 var(--love)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.profile{background:var(--card);border-radius:28px;overflow:hidden;border:1px solid var(--line)}
+.pic{height:340px;display:flex;align-items:flex-end;padding:20px;color:#fff;position:relative}
+.pic .ini{position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font:800 120px "Bricolage Grotesque",sans-serif;opacity:.35}
+.pic h2{font-size:34px;line-height:1.05;text-shadow:0 2px 12px rgba(0,0,0,.35);position:relative}
+.pic span{font-weight:500;font-size:16px;display:block;position:relative}
+.bio{padding:16px 20px 6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px 18px}
+.tags i{font-style:normal;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.actions{display:flex;gap:14px;justify-content:center;margin-top:16px}
+.actions button{border:0;border-radius:99px;font:700 17px "DM Sans",sans-serif;padding:15px 0;flex:1;cursor:pointer}
+.pass{background:var(--card);color:var(--ink);border:1px solid var(--line)!important}
+.like{background:var(--love);color:var(--onlove)}
+.empty{text-align:center;padding:60px 10px;color:var(--muted)}
+.empty h2{color:var(--ink);margin-bottom:6px}
+.row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:var(--ink);font:inherit}
+.av{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font:800 22px "Bricolage Grotesque",sans-serif}
+.row b{display:block}.row small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.thread{display:flex;flex-direction:column;height:100%}
+.thead{display:flex;align-items:center;gap:10px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
+.thead .back{background:none;border:0;font-size:24px;color:var(--ink);cursor:pointer;padding:4px 8px}
+.thead .av{width:40px;height:40px;font-size:18px}
+.thead b{flex:1}
+.call{border:0;border-radius:99px;padding:9px 13px;font:700 14px "DM Sans",sans-serif;background:var(--gold);color:#2A1330;cursor:pointer}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px 0}
+.m{max-width:80%;padding:10px 14px;border-radius:20px;background:var(--theirs);border:1px solid var(--line);align-self:flex-start}
+.m.me{align-self:flex-end;background:var(--mine);color:#fff;border-color:var(--mine)}
+.compose{display:flex;gap:8px;padding-top:8px}
+.compose input{flex:1;padding:13px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.compose button{border:0;border-radius:99px;background:var(--love);color:#fff;font:700 15px "DM Sans",sans-serif;padding:0 20px;cursor:pointer}
+.compose .ic{display:grid;place-items:center;width:46px;height:46px;padding:0;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px;cursor:pointer}
+.m.media{padding:6px}.m img,.m video{display:block;max-width:100%;max-height:260px;border-radius:14px}.m audio{max-width:220px}
+[hidden]{display:none!important}
+.m{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ed{opacity:.7;font-size:12px;margin-left:6px}
+.eb{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;margin-top:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.eb button{background:none;border:0;color:var(--love);font:700 14px "DM Sans",sans-serif;cursor:pointer}
+.rb{display:flex;align-items:center;gap:10px;padding:6px;margin-top:8px;border-radius:99px;background:var(--card);border:1px solid var(--love);touch-action:pan-y;user-select:none}
+.rb span{flex:1;text-align:center;color:var(--love);font-weight:700}
+.rb .ic{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;padding:0;cursor:pointer}
+.compose #sd,.rb #rs{width:46px;height:46px;padding:0;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:var(--love);color:#fff;cursor:pointer}
+#mb button{margin-bottom:8px}#mb .gh{background:var(--bg);color:var(--ink)}#mb .dng{background:#B3123F}
+#app{position:relative}
+#auth{position:absolute;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;padding:24px;overflow-y:auto}
+#auth .logo{width:108px;height:108px;margin:4vh auto 14px;filter:drop-shadow(0 12px 22px rgba(217,33,91,.35))}
+#auth .logo svg{width:100%;height:100%;display:block}
+#auth h1{font-size:34px;font-weight:800;color:var(--love);text-align:center}
+#auth h2{font-size:26px;margin:10px 0 16px}
+.tag{text-align:center;color:var(--muted);margin:4px 0 26px}
+.sb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px;border-radius:99px;border:1px solid var(--line);font:700 16px "DM Sans",sans-serif;cursor:pointer;margin-bottom:12px}
+.sb.g{background:#fff;color:#1f1f1f;border-color:#dadce0;padding:18px;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.gl{font:800 22px Arial,sans-serif;color:#4285F4}
+.sb.a{background:#000;color:#fff;border-color:#555}
+.sb.e{background:var(--love);color:#fff;border-color:var(--love)}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:4px 0 14px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.small{text-align:center;color:var(--muted);margin-top:6px}
+.lnk{background:none;border:0;color:var(--love);font:700 16px "DM Sans",sans-serif;cursor:pointer;padding:4px}
+.fine{text-align:center;color:var(--muted);font-size:12px;margin-top:auto;padding-top:20px}
+#auth input[type=text],#auth input[type=email],#auth input[type=password]{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
+.chk{display:flex;gap:10px;align-items:center;margin:6px 0 16px}
+.err{color:var(--love);font-weight:700;min-height:22px;text-align:center}
+.home{display:flex;justify-content:center;padding:18px;border-radius:20px;margin-top:12px}
+.home.l{background:linear-gradient(160deg,#cfe3ff,#f6d6ff);color:#222}.home.d{background:linear-gradient(160deg,#12121f,#2a1a3a);color:#fff}
+.ap{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
+.ap svg{width:64px;height:64px;display:block}
+.big svg{width:120px;height:120px;display:block;margin:0 auto 8px}
+dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,5,25,.6)}
+dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
+dialog button{border:0;border-radius:99px;padding:13px 20px;font:700 16px "DM Sans",sans-serif;background:var(--love);color:#fff;width:100%;cursor:pointer}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;z-index:5}
+@media (prefers-reduced-motion:no-preference){.toast{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,-8px)}}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="auth"></div>
+<header><h1>Be My Love</h1><button class="lnk" id="lo" style="font-size:14px">Log out</button></header>
+<main id="main"></main>
+<nav><button id="t1" aria-current="true">Discover</button><button id="t2">Chats</button></nav>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8356F"/><stop offset="1" stop-color="#F59A5C"/></linearGradient></defs></svg>
+<dialog id="idlg"><h2>Your app icon</h2><div class="big" id="ibig"></div><div class="home l"><div class="ap" id="ia"></div></div><div class="home d"><div class="ap" id="ib"></div></div><p style="margin:12px 0;color:var(--muted);font-size:14px">This is how it looks on a phone home screen, in light and dark.</p><button id="iok">Close</button></dialog>
+<dialog id="mdlg"><div id="mb"></div></dialog>
+<dialog id="dlg"><h2 id="dt">Calls are the paid part</h2><p id="dp"></p><button id="dok">Got it</button></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+var SB="https://tyfdeshsxvrfswfkprts.supabase.co",KEY="sb_publishable_OyTMKwCUr5kEMwBEtHHFyg_L4u18Q6z";
+var sb=supabase.createClient(SB,KEY);
+var me=null,list=[],i=0,msgs=[],people={},likedIds=[],view="d",open=null,ch=null;
+var $=function(id){return document.getElementById(id)};
+var PL='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+var COL=[["#D9215B","#F08A5D"],["#2B6CB0","#7C4DFF"],["#E8590C","#D9215B"],["#0B7285","#2F9E44"],["#9C36B5","#F06595"],["#C92A2A","#F59F00"]];
+function grad(p){var h=0,s=p.id;for(var q=0;q<s.length;q++)h+=s.charCodeAt(q);var g=COL[h%6];return "linear-gradient(150deg,"+g[0]+","+g[1]+")"}
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+function toast(t){var e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},2200)}
+function dlg(t,p){$("dt").textContent=t;$("dp").textContent=p;$("dlg").showModal()}
+$("dok").onclick=function(){$("dlg").close()};
+var ICON='<svg viewBox="0 0 24 24" role="img" aria-label="Be My Love icon"><rect width="24" height="24" rx="5.4" fill="url(#ig)"/><g transform="translate(3.6 3.9) scale(.7)"><path fill="#fff" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/><circle cx="8.2" cy="9.2" r="1.3" fill="#D9215B"/><circle cx="12" cy="9.2" r="1.3" fill="#D9215B"/><circle cx="15.8" cy="9.2" r="1.3" fill="#D9215B"/></g></svg>';
+function showIcon(){$("ibig").innerHTML=ICON;$("ia").innerHTML=ICON+"<span>Be My Love</span>";$("ib").innerHTML=ICON+"<span>Be My Love</span>";$("idlg").showModal()}
+$("iok").onclick=function(){$("idlg").close()};
+function copyText(t){var done=function(){toast("Copied")};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(function(){fb(t);done()})}else{fb(t);done()}}
+function fb(t){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove()}
+
+/* ---------- sign in ---------- */
+async function oauth(pv){var r=await sb.auth.signInWithOAuth({provider:pv,options:{redirectTo:location.origin+location.pathname}});if(r.error)dlg((pv=="google"?"Google":"Apple")+" sign-in is not ready","We still need to switch it on in Supabase. Please use email for now.")}
+function authView(mode,nm){
+ var a=$("auth");
+ if(mode=="w"){
+  a.innerHTML='<div class="logo">'+ICON+'</div><h1>Be My Love</h1><p class="tag">Chat for free. Pay only when you want to call.</p><button class="sb g" id="g"><span class="gl">G</span> Continue with Google</button><button class="sb a" id="ap">Continue with Apple</button><div class="or">or</div><button class="sb e" id="em">Create account with email</button><p class="small">Already have an account? <button class="lnk" id="lg">Log in</button></p><p class="small"><button class="lnk" id="pi">Preview app icon</button></p><p class="fine">You must be 18 or older to use Be My Love.</p>';
+  $("g").onclick=function(){oauth("google")};$("ap").onclick=function(){oauth("apple")};
+  $("em").onclick=function(){authView("s")};$("lg").onclick=function(){authView("l")};$("pi").onclick=showIcon;
+ }else if(mode=="p"){
+  a.innerHTML='<h2>Set up your profile</h2><input type="text" id="pn" placeholder="First name" value="'+esc(nm||"")+'"><input type="text" inputmode="numeric" id="pa" placeholder="Age (18 or older)"><input type="text" id="pc" placeholder="City, Country"><input type="text" id="pb" placeholder="A line about you" maxlength="200"><button class="sb e" id="go">Save and start</button><p class="err" id="er"></p>';
+  $("go").onclick=async function(){
+   var n=$("pn").value.trim(),age=parseInt($("pa").value,10),er=$("er");
+   if(!n){er.textContent="Please enter your first name.";return}
+   if(!(age>=18)){er.textContent="You must be 18 or older.";return}
+   var r=await sb.from("profiles").upsert({id:me.id,name:n,age:age,city:$("pc").value.trim(),bio:$("pb").value.trim()});
+   if(r.error){er.textContent=r.error.message;return}
+   boot()};
+ }else{
+  var su=mode=="s";
+  a.innerHTML='<button class="lnk" id="bb" style="align-self:flex-start">‹ Back</button><h2>'+(su?"Create your account":"Welcome back")+'</h2>'+(su?'<input type="text" id="fn" placeholder="First name" autocomplete="given-name">':"")+'<input type="email" id="fe" placeholder="Email" autocomplete="email"><input type="password" id="fp" placeholder="Password" autocomplete="'+(su?"new-password":"current-password")+'">'+(su?'<label class="chk"><input type="checkbox" id="fa"> I’m 18 or older</label>':"")+'<button class="sb e" id="go">'+(su?"Create account":"Log in")+'</button><p class="err" id="er"></p>';
+  $("bb").onclick=function(){authView("w")};
+  $("go").onclick=async function(){
+   var n=su?$("fn").value.trim():"",e=$("fe").value.trim(),pw=$("fp").value,er=$("er");
+   if(su&&!n){er.textContent="Please enter your first name.";return}
+   if(e.indexOf("@")<1){er.textContent="Please enter a valid email.";return}
+   if(pw.length<6){er.textContent="Password needs at least 6 characters.";return}
+   if(su&&!$("fa").checked){er.textContent="You must be 18 or older.";return}
+   er.textContent="Please wait…";
+   var r=su?await sb.auth.signUp({email:e,password:pw,options:{data:{name:n}}}):await sb.auth.signInWithPassword({email:e,password:pw});
+   if(r.error){er.textContent=r.error.message;return}
+   if(!r.data.session){er.textContent="Check your email to confirm your account, then log in.";return}
+   boot()};
+ }
+}
+$("lo").onclick=async function(){await sb.auth.signOut();if(ch){sb.removeChannel(ch);ch=null}me=null;msgs=[];list=[];people={};open=null;boot()};
+
+/* ---------- data ---------- */
+async function boot(){
+ var r=await sb.auth.getSession(),s=r.data.session;
+ if(!s){me=null;$("auth").hidden=false;authView("w");return}
+ me=s.user;
+ var q=await sb.from("profiles").select("*").eq("id",me.id).maybeSingle();
+ if(!q.data){$("auth").hidden=false;authView("p",me.user_metadata&&me.user_metadata.name);return}
+ $("auth").hidden=true;
+ await loadAll();open=null;setTab("d");draw();subscribe();
+}
+async function loadAll(){
+ var a=await sb.from("likes").select("to_id").eq("from_id",me.id);likedIds=(a.data||[]).map(function(x){return x.to_id});
+ var b=await sb.from("profiles").select("*").neq("id",me.id).limit(200);
+ (b.data||[]).forEach(function(p){people[p.id]=p});
+ list=(b.data||[]).filter(function(p){return likedIds.indexOf(p.id)<0});i=0;
+ await loadMsgs();
+}
+async function loadMsgs(){
+ var r=await sb.from("messages").select("*").order("created_at");msgs=r.data||[];
+ var ps=msgs.filter(function(m){return m.file_path}).map(function(m){return m.file_path});
+ if(ps.length){var u=await sb.storage.from("media").createSignedUrls(ps,3600);(u.data||[]).forEach(function(x){msgs.forEach(function(m){if(m.file_path==x.path)m.url=x.signedUrl})})}
+ var need=[];msgs.forEach(function(m){var o=m.sender_id==me.id?m.receiver_id:m.sender_id;if(!people[o]&&need.indexOf(o)<0)need.push(o)});
+ if(need.length){var pr=await sb.from("profiles").select("*").in("id",need);(pr.data||[]).forEach(function(p){people[p.id]=p})}
+ if(view=="c"){if(open)renderMsgs();else draw()}
+}
+function subscribe(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){loadMsgs()}).subscribe()}
+function conv(o){return msgs.filter(function(x){return x.sender_id==o||x.receiver_id==o})}
+function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail"})[l.kind]}
+
+/* ---------- screens ---------- */
+function setTab(v){view=v;$("t1").setAttribute("aria-current",v=="d");$("t2").setAttribute("aria-current",v=="c")}
+$("t1").onclick=function(){open=null;setTab("d");draw()};$("t2").onclick=function(){open=null;setTab("c");draw()};
+async function like(){var p=list[i];var r=await sb.from("likes").insert({from_id:me.id,to_id:p.id});if(r.error&&r.error.code!="23505"){toast("Could not like");return}likedIds.push(p.id);toast("You liked "+p.name+" 💕");i++;draw()}
+function draw(){
+ var m=$("main");
+ if(view=="d"){
+  if(i>=list.length){m.innerHTML='<div class="empty"><h2>No one new right now</h2><p>Check back soon, or invite friends to join Be My Love.</p></div>';return}
+  var p=list[i];
+  m.innerHTML='<div class="profile"><div class="pic" style="background:'+grad(p)+'"><div class="ini">'+esc(p.name[0])+'</div><div><h2>'+esc(p.name)+(p.age?", "+p.age:"")+'</h2><span>'+esc(p.city||"")+'</span></div></div><div class="bio">'+esc(p.bio||"")+'</div><div class="tags"></div></div><div class="actions"><button class="pass" id="bp">Pass</button><button class="pass" id="bm">Message</button><button class="like" id="bl">Like</button></div>';
+  $("bp").onclick=function(){i++;draw()};$("bl").onclick=like;
+  $("bm").onclick=function(){open=p.id;setTab("c");draw()};
+ }else if(!open){
+  var ids=[];msgs.slice().reverse().forEach(function(x){var o=x.sender_id==me.id?x.receiver_id:x.sender_id;if(ids.indexOf(o)<0)ids.push(o)});
+  likedIds.forEach(function(o){if(ids.indexOf(o)<0)ids.push(o)});
+  ids=ids.filter(function(o){return people[o]});
+  if(!ids.length){m.innerHTML='<div class="empty"><h2>No chats yet</h2><p>Tap Message on anyone in Discover. Chatting is free.</p></div>';return}
+  m.innerHTML=ids.map(function(o){var p=people[o],l=conv(o).slice(-1)[0];return '<button class="row" data-k="'+o+'"><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><span><b>'+esc(p.name)+'</b><small>'+esc(l?prev(l):"Say hi")+'</small></span></button>'}).join("");
+  m.querySelectorAll(".row").forEach(function(b){b.onclick=function(){open=b.dataset.k;draw()}});
+ }else thread();
+}
+function renderMsgs(){
+ var e=$("ms");if(!e)return;
+ e.innerHTML=conv(open).map(function(x){var mine=x.sender_id==me.id;
+  var b=x.kind=="image"?'<img src="'+esc(x.url||"")+'" alt="Photo">':x.kind=="video"?'<video src="'+esc(x.url||"")+'" controls playsinline></video>':x.kind=="voice"?'<audio src="'+esc(x.url||"")+'" controls></audio>':esc(x.body);
+  return '<div class="m'+(mine?" me":"")+(x.kind!="text"?" media":"")+'" data-id="'+x.id+'">'+b+(x.edited?'<span class="ed">edited</span>':"")+'</div>'}).join("");
+ e.scrollTop=1e6}
+function thread(){
+ var p=people[open],to=open,m=$("main");
+ m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><label class="ic" aria-label="Send photo or video">📷<input type="file" id="fl" accept="image/*,video/*" hidden></label><button class="ic" id="mc" aria-label="Record voicemail">🎤</button><input id="in" placeholder="Write a message" aria-label="Message"><button id="sd" aria-label="Send">'+PL+'</button></div><div class="rb" id="rb" hidden><button class="ic" id="rx" aria-label="Delete recording">🗑</button><span id="rt">●</span><button id="rs" aria-label="Send voicemail">'+PL+'</button></div></div>';
+ renderMsgs();
+ var ed=null,mn=null,tm=null,px=0,py=0,cp=$("in").parentNode,rbE=$("rb"),rtE=$("rt"),ebE=$("eb");
+ var rec=null,rch=[],keep=false,tt=null,t0=0,sx=0;
+ function clr(){clearTimeout(tm)}
+ function endEdit(){ed=null;$("in").value="";$("sd").setAttribute("aria-label","Send");ebE.hidden=true}
+ async function send(){
+  var v=$("in").value.trim();if(!v)return;
+  if(ed){await sb.from("messages").update({body:v,edited:true}).eq("id",ed);endEdit();loadMsgs();return}
+  $("in").value="";
+  var r=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:"text",body:v});
+  if(r.error)toast("Not sent");loadMsgs()}
+ async function up(file,kind,type){
+  var ext=kind=="voice"?(type.indexOf("mp4")>=0?"m4a":"webm"):file.name.replace(/[^\w.]/g,"_");
+  var pth=me.id+"/"+Date.now()+"-"+ext;
+  var r=await sb.storage.from("media").upload(pth,file,{contentType:type.split(";")[0]});
+  if(r.error){toast("Upload failed");return}
+  var q=await sb.from("messages").insert({sender_id:me.id,receiver_id:to,kind:kind,file_path:pth});
+  if(q.error)toast("Not sent");loadMsgs()}
+ $("fl").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>10e6){toast("Max file size is 10 MB");return}up(f,f.type.indexOf("video")==0?"video":"image",f.type||"image/jpeg");this.value=""};
+ function menu(id){var d=$("mdlg");if(d.open)return;var x=msgs.filter(function(q){return q.id==id})[0];if(!x)return;var mine=x.sender_id==me.id,h="";
+  if(x.kind=="text")h+='<button data-a="copy">Copy</button>';
+  if(mine&&x.kind=="text")h+='<button data-a="edit">Edit</button>';
+  if(mine)h+='<button data-a="del" class="dng">Delete</button>';
+  if(!h)return;mn=x;$("mb").innerHTML=h+'<button data-a="x" class="gh">Cancel</button>';d.showModal()}
+ $("mb").onclick=async function(e){var a=e.target.dataset.a;if(!a)return;$("mdlg").close();var x=mn;if(!x)return;
+  if(a=="copy")copyText(x.body);
+  if(a=="edit"){ed=x.id;$("in").value=x.body;$("sd").setAttribute("aria-label","Save edit");ebE.hidden=false;$("in").focus()}
+  if(a=="del"){await sb.from("messages").delete().eq("id",x.id);if(x.file_path)sb.storage.from("media").remove([x.file_path]);if(ed==x.id)endEdit();loadMsgs();toast("Deleted")}};
+ $("ec").onclick=endEdit;
+ var ms=$("ms");
+ ms.onpointerdown=function(e){var el=e.target.closest(".m");if(!el)return;px=e.clientX;py=e.clientY;var id=el.dataset.id;clr();tm=setTimeout(function(){menu(id)},500)};
+ ms.onpointermove=function(e){if(Math.abs(e.clientX-px)+Math.abs(e.clientY-py)>12)clr()};
+ ms.onpointerup=clr;ms.onpointercancel=clr;ms.onscroll=clr;
+ ms.oncontextmenu=function(e){var el=e.target.closest(".m");if(el){e.preventDefault();clr();menu(el.dataset.id)}};
+ $("bk").onclick=function(){if(rec){keep=false;rec.stop()}open=null;draw()};
+ function recUI(on){clearInterval(tt);rbE.hidden=!on;cp.hidden=on;rbE.style.transform=""}
+ function finish(save){keep=save;if(rec)rec.stop()}
+ $("mc").onclick=function(){
+  if(rec)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){dlg("Voicemail not available","This browser can’t record audio. Try Chrome or Safari.");return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+   rch=[];keep=false;var r0=new MediaRecorder(s);rec=r0;
+   r0.ondataavailable=function(e){rch.push(e.data)};
+   r0.onstop=function(){s.getTracks().forEach(function(t){t.stop()});var mt=r0.mimeType||"audio/webm";rec=null;recUI(false);
+    if(!keep){toast("Recording deleted");return}
+    up(new Blob(rch,{type:mt}),"voice",mt)};
+   r0.start();recUI(true);t0=Date.now();rtE.textContent="● 0:00  Swipe to delete";
+   tt=setInterval(function(){var q=Math.floor((Date.now()-t0)/1000);rtE.textContent="● "+Math.floor(q/60)+":"+("0"+q%60).slice(-2)+"  Swipe to delete"},500)
+  }).catch(function(){dlg("Microphone blocked","Allow microphone access for this page to send a voicemail.")})};
+ $("rs").onclick=function(){finish(true)};$("rx").onclick=function(){finish(false)};
+ rbE.onpointerdown=function(e){sx=e.clientX};
+ rbE.onpointermove=function(e){if(e.buttons||e.pointerType=="touch")rbE.style.transform="translateX("+(e.clientX-sx)+"px)"};
+ rbE.onpointerup=function(e){if(Math.abs(e.clientX-sx)>70)finish(false);else rbE.style.transform=""};
+ rbE.onpointercancel=function(){rbE.style.transform=""};
+ $("sd").onclick=send;$("in").onkeydown=function(e){if(e.key=="Enter")send()};
+ var msg="Chat, likes and voicemail stay free. Voice and video calls are the only paid feature. Calls are coming soon.";
+ $("cv").onclick=function(){dlg("Voice calls are paid",msg)};$("cc").onclick=function(){dlg("Video calls are paid",msg)};
+}
+boot();
+</script>
+</body>
+</html>
