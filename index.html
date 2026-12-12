@@ -109,6 +109,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pg span{padding:5px 0;cursor:pointer}
 .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:190px;overflow:auto}
 .sg img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:var(--bg);cursor:pointer}
+#auth select{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
+.sb.p{background:var(--card);color:var(--ink)}
 dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,5,25,.6)}
 dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -149,12 +151,23 @@ function fb(t){var a=document.createElement("textarea");a.value=t;document.body.
 
 /* ---------- sign in ---------- */
 async function oauth(pv){var r=await sb.auth.signInWithOAuth({provider:pv,options:{redirectTo:location.origin+location.pathname}});if(r.error)dlg((pv=="google"?"Google":"Apple")+" sign-in is not ready","We still need to switch it on in Supabase. Please use email for now.")}
-function authView(mode,nm){
+var CC=[["Ghana","+233"],["Nigeria","+234"],["Kenya","+254"],["South Africa","+27"],["United Kingdom","+44"],["USA / Canada","+1"],["India","+91"],["Germany","+49"],["France","+33"],["UAE","+971"],["Australia","+61"],["Brazil","+55"]].map(function(c){return'<option value="'+c[1]+'">'+c[0]+' ('+c[1]+')</option>'}).join("");
+function authView(mode,nm,kind){
  var a=$("auth");
  if(mode=="w"){
-  a.innerHTML='<div class="logo">'+ICON+'</div><h1>Be My Love</h1><p class="tag">Chat for free. Pay only when you want to call.</p><button class="sb g" id="g"><span class="gl">G</span> Continue with Google</button><button class="sb a" id="ap">Continue with Apple</button><div class="or">or</div><button class="sb e" id="em">Create account with email</button><p class="small">Already have an account? <button class="lnk" id="lg">Log in</button></p><p class="small"><button class="lnk" id="pi">Preview app icon</button></p><p class="fine">You must be 18 or older to use Be My Love.</p>';
-  $("g").onclick=function(){oauth("google")};$("ap").onclick=function(){oauth("apple")};
+  a.innerHTML='<div class="logo">'+ICON+'</div><h1>Be My Love</h1><p class="tag">Chat for free. Pay only when you want to call.</p><button class="sb g" id="g"><span class="gl">G</span> Continue with Google</button><button class="sb a" id="ap">Continue with Apple</button><button class="sb p" id="ph">Continue with phone number</button><div class="or">or</div><button class="sb e" id="em">Create account with email</button><p class="small">Already have an account? <button class="lnk" id="lg">Log in</button></p><p class="small"><button class="lnk" id="pi">Preview app icon</button></p><p class="fine">You must be 18 or older to use Be My Love.</p>';
+  $("g").onclick=function(){oauth("google")};$("ap").onclick=function(){oauth("apple")};$("ph").onclick=function(){authView("n")};
   $("em").onclick=function(){authView("s")};$("lg").onclick=function(){authView("l")};$("pi").onclick=showIcon;
+ }else if(mode=="n"){
+  a.innerHTML='<button class="lnk" id="bb" style="align-self:flex-start">‹ Back</button><h2>Your phone number</h2><p class="tag" style="text-align:left;margin:0 0 16px">We’ll text you a code. Choose your country, then type your number.</p><select id="cc2">'+CC+'</select><input type="text" inputmode="tel" id="pn2" placeholder="Phone number" autocomplete="tel-national"><button class="sb e" id="go">Send code</button><p class="err" id="er"></p>';
+  $("bb").onclick=function(){authView("w")};
+  $("go").onclick=async function(){
+   var d=$("pn2").value.replace(/\D/g,"").replace(/^0+/,""),er=$("er");
+   if(d.length<6){er.textContent="Please enter a valid phone number.";return}
+   er.textContent="Please wait…";
+   var ph=$("cc2").value+d,r=await sb.auth.signInWithOtp({phone:ph});
+   if(r.error){er.textContent=/provider|sms|phone|unsupported/i.test(r.error.message)?"Phone sign-up is not switched on yet. Please use email or Google for now.":r.error.message;return}
+   authView("v",ph,"phone")};
  }else if(mode=="p"){
   a.innerHTML='<h2>Set up your profile</h2><input type="text" id="pn" placeholder="First name" value="'+esc(nm||"")+'"><input type="text" inputmode="numeric" id="pa" placeholder="Age (18 or older)"><input type="text" id="pc" placeholder="City, Country"><input type="text" id="pb" placeholder="A line about you" maxlength="200"><button class="sb e" id="go">Save and start</button><p class="err" id="er"></p>';
   $("go").onclick=async function(){
@@ -165,18 +178,18 @@ function authView(mode,nm){
    if(r.error){er.textContent=r.error.message;return}
    boot()};
  }else if(mode=="v"){
-  a.innerHTML='<button class="lnk" id="bb" style="align-self:flex-start">‹ Back</button><h2>Check your email</h2><p class="tag" style="text-align:left;margin:0 0 16px">We sent a code to <b>'+esc(nm)+'</b>. Enter it below.</p><input type="text" inputmode="numeric" id="cd" placeholder="Enter code" autocomplete="one-time-code" maxlength="10" style="text-align:center;font-size:24px;letter-spacing:6px"><button class="sb e" id="go">Verify</button><p class="err" id="er"></p><p class="small" id="rs2"></p>';
+  a.innerHTML='<button class="lnk" id="bb" style="align-self:flex-start">‹ Back</button><h2>'+(kind=="phone"?"Check your messages":"Check your email")+'</h2><p class="tag" style="text-align:left;margin:0 0 16px">We sent a code to <b>'+esc(nm)+'</b>. Enter it below.</p><input type="text" inputmode="numeric" id="cd" placeholder="Enter code" autocomplete="one-time-code" maxlength="10" style="text-align:center;font-size:24px;letter-spacing:6px"><button class="sb e" id="go">Verify</button><p class="err" id="er"></p><p class="small" id="rs2"></p>';
   var left=60,tmr=null,tick=null,resend=null;
   tick=function(){var el=$("rs2");if(!el){clearInterval(tmr);return}if(left>0){el.textContent="Resend code in "+left+"s";left--}else{clearInterval(tmr);el.innerHTML='Didn’t get it? <button class="lnk" id="rsd">Resend code</button>';$("rsd").onclick=resend}};
-  resend=async function(){var r=await sb.auth.resend({type:"signup",email:nm});if(r.error){$("er").textContent=r.error.message;return}$("er").textContent="New code sent.";left=60;clearInterval(tmr);tmr=setInterval(tick,1000);tick()};
+  resend=async function(){var r=kind=="phone"?await sb.auth.signInWithOtp({phone:nm}):await sb.auth.resend({type:"signup",email:nm});if(r.error){$("er").textContent=r.error.message;return}$("er").textContent="New code sent.";left=60;clearInterval(tmr);tmr=setInterval(tick,1000);tick()};
   tmr=setInterval(tick,1000);tick();
   $("bb").onclick=function(){clearInterval(tmr);authView("w")};
   $("go").onclick=async function(){
    var t=$("cd").value.replace(/\s/g,""),er=$("er");
    if(t.length<6){er.textContent="Enter the code from your email.";return}
    er.textContent="Please wait…";
-   var r=await sb.auth.verifyOtp({email:nm,token:t,type:"email"});
-   if(r.error)r=await sb.auth.verifyOtp({email:nm,token:t,type:"signup"});
+   var r=kind=="phone"?await sb.auth.verifyOtp({phone:nm,token:t,type:"sms"}):await sb.auth.verifyOtp({email:nm,token:t,type:"email"});
+   if(r.error&&kind!="phone")r=await sb.auth.verifyOtp({email:nm,token:t,type:"signup"});
    if(r.error){er.textContent="That code didn’t work. Check it or tap Resend.";return}
    clearInterval(tmr);boot()};
  }else{
