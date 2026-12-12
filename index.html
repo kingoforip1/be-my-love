@@ -111,6 +111,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sg img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:var(--bg);cursor:pointer}
 #auth select{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
 .sb.p{background:var(--card);color:var(--ink)}
+.ph{width:110px;height:110px;border-radius:50%;background:var(--card) center/cover no-repeat;border:2px dashed var(--line);display:grid;place-items:center;font-size:34px;margin:8px auto 8px;cursor:pointer;overflow:hidden}
+.fm input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
 dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,5,25,.6)}
 dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -124,7 +126,7 @@ dialog button{border:0;border-radius:99px;padding:13px 20px;font:700 16px "DM Sa
 <div id="auth"></div>
 <header><h1>Be My Love</h1><button class="lnk" id="lo" style="font-size:14px">Log out</button></header>
 <main id="main"></main>
-<nav><button id="t1" aria-current="true">Discover</button><button id="t2">Chats</button></nav>
+<nav><button id="t1" aria-current="true">Discover</button><button id="t2">Chats</button><button id="t3">Me</button></nav>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8356F"/><stop offset="1" stop-color="#F59A5C"/></linearGradient></defs></svg>
 <dialog id="idlg"><h2>Your app icon</h2><div class="big" id="ibig"></div><div class="home l"><div class="ap" id="ia"></div></div><div class="home d"><div class="ap" id="ib"></div></div><p style="margin:12px 0;color:var(--muted);font-size:14px">This is how it looks on a phone home screen, in light and dark.</p><button id="iok">Close</button></dialog>
@@ -169,12 +171,17 @@ function authView(mode,nm,kind){
    if(r.error){er.textContent=/provider|sms|phone|unsupported/i.test(r.error.message)?"Phone sign-up is not switched on yet. Please use email or Google for now.":r.error.message;return}
    authView("v",ph,"phone")};
  }else if(mode=="p"){
-  a.innerHTML='<h2>Set up your profile</h2><input type="text" id="pn" placeholder="First name" value="'+esc(nm||"")+'"><input type="text" inputmode="numeric" id="pa" placeholder="Age (18 or older)"><input type="text" id="pc" placeholder="City, Country"><input type="text" id="pb" placeholder="A line about you" maxlength="200"><button class="sb e" id="go">Save and start</button><p class="err" id="er"></p>';
+  a.innerHTML='<h2>Set up your profile</h2><label class="ph" id="phl"><span id="pi2">📷</span><input type="file" accept="image/*" id="pf" hidden></label><p class="small" style="margin:0 0 14px">Add a photo (you can do it later)</p><input type="text" id="pn" placeholder="First name" value="'+esc(nm||"")+'"><input type="text" inputmode="numeric" id="pa" placeholder="Age (18 or older)"><input type="text" id="pc" placeholder="City, Country"><input type="text" id="pb" placeholder="A line about you" maxlength="200"><button class="sb e" id="go">Save and start</button><p class="err" id="er"></p>';
+  var pend=null;
+  $("pf").onchange=async function(){var f=this.files[0];if(!f)return;try{pend=await resizeImg(f)}catch(e){toast("Could not read that photo");return}$("phl").style.backgroundImage="url("+URL.createObjectURL(pend)+")";$("pi2").textContent=""};
   $("go").onclick=async function(){
    var n=$("pn").value.trim(),age=parseInt($("pa").value,10),er=$("er");
    if(!n){er.textContent="Please enter your first name.";return}
    if(!(age>=18)){er.textContent="You must be 18 or older.";return}
-   var r=await sb.from("profiles").upsert({id:me.id,name:n,age:age,city:$("pc").value.trim(),bio:$("pb").value.trim()});
+   var pth=null;
+   if(pend){try{pth=await uploadPhoto(pend)}catch(e){er.textContent="Photo upload failed. Try another photo.";return}}
+   var row={id:me.id,name:n,age:age,city:$("pc").value.trim(),bio:$("pb").value.trim()};if(pth)row.photo_path=pth;
+   var r=await sb.from("profiles").upsert(row);
    if(r.error){er.textContent=r.error.message;return}
    boot()};
  }else if(mode=="v"){
@@ -218,13 +225,13 @@ async function boot(){
  me=s.user;
  var q=await sb.from("profiles").select("*").eq("id",me.id).maybeSingle();
  if(!q.data){$("auth").hidden=false;authView("p",me.user_metadata&&me.user_metadata.name);return}
- $("auth").hidden=true;
+ myp=q.data;await sign([myp]);$("auth").hidden=true;
  await loadAll();open=null;setTab("d");draw();subscribe();
 }
 async function loadAll(){
  var a=await sb.from("likes").select("to_id").eq("from_id",me.id);likedIds=(a.data||[]).map(function(x){return x.to_id});
  var b=await sb.from("profiles").select("*").neq("id",me.id).limit(200);
- (b.data||[]).forEach(function(p){people[p.id]=p});
+ (b.data||[]).forEach(function(p){people[p.id]=p});await sign(b.data||[]);
  list=(b.data||[]).filter(function(p){return likedIds.indexOf(p.id)<0});i=0;
  await loadMsgs();
 }
@@ -233,7 +240,7 @@ async function loadMsgs(){
  var ps=msgs.filter(function(m){return m.file_path}).map(function(m){return m.file_path});
  if(ps.length){var u=await sb.storage.from("media").createSignedUrls(ps,3600);(u.data||[]).forEach(function(x){msgs.forEach(function(m){if(m.file_path==x.path)m.url=x.signedUrl})})}
  var need=[];msgs.forEach(function(m){var o=m.sender_id==me.id?m.receiver_id:m.sender_id;if(!people[o]&&need.indexOf(o)<0)need.push(o)});
- if(need.length){var pr=await sb.from("profiles").select("*").in("id",need);(pr.data||[]).forEach(function(p){people[p.id]=p})}
+ if(need.length){var pr=await sb.from("profiles").select("*").in("id",need);(pr.data||[]).forEach(function(p){people[p.id]=p});await sign(pr.data||[])}
  if(view=="c"){if(open)renderMsgs();else draw()}
 }
 function subscribe(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){loadMsgs()}).subscribe()}
@@ -241,23 +248,42 @@ function conv(o){return msgs.filter(function(x){return x.sender_id==o||x.receive
 function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail",audio:"🎵 Music",file:"📄 File"})[l.kind]}
 
 /* ---------- screens ---------- */
-function setTab(v){view=v;$("t1").setAttribute("aria-current",v=="d");$("t2").setAttribute("aria-current",v=="c")}
-$("t1").onclick=function(){open=null;setTab("d");draw()};$("t2").onclick=function(){open=null;setTab("c");draw()};
+function setTab(v){view=v;$("t1").setAttribute("aria-current",v=="d");$("t2").setAttribute("aria-current",v=="c");$("t3").setAttribute("aria-current",v=="m")}
+$("t1").onclick=function(){open=null;setTab("d");draw()};$("t2").onclick=function(){open=null;setTab("c");draw()};$("t3").onclick=function(){open=null;setTab("m");draw()};
 async function like(){var p=list[i];var r=await sb.from("likes").insert({from_id:me.id,to_id:p.id});if(r.error&&r.error.code!="23505"){toast("Could not like");return}likedIds.push(p.id);toast("You liked "+p.name+" 💕");i++;draw()}
+var myp=null;
+function bg(p){return p.photo?"linear-gradient(0deg,rgba(0,0,0,.45),rgba(0,0,0,0) 55%),url('"+esc(p.photo)+"') center/cover":grad(p)}
+async function sign(ps){var paths=ps.filter(function(p){return p&&p.photo_path&&!p.photo}).map(function(p){return p.photo_path});if(!paths.length)return;
+ var u=await sb.storage.from("media").createSignedUrls(paths,86400);(u.data||[]).forEach(function(x){ps.forEach(function(p){if(p&&p.photo_path==x.path)p.photo=x.signedUrl})})}
+function resizeImg(f){return new Promise(function(ok,no){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):no()},"image/jpeg",.85)};im.onerror=no;im.src=u})}
+async function uploadPhoto(b){var pth=me.id+"/avatar-"+Date.now()+".jpg";var r=await sb.storage.from("media").upload(pth,b,{contentType:"image/jpeg"});if(r.error)throw r.error;return pth}
+function ME(){
+ var m=$("main"),v=function(x){return esc(x==null?"":x)};
+ m.innerHTML='<label class="ph" id="phl" style="'+(myp.photo?"background-image:url('"+esc(myp.photo)+"')":"")+'"><span id="pi2">'+(myp.photo?"":"📷")+'</span><input type="file" accept="image/*" id="pf" hidden></label><p class="small" style="margin:0 0 14px">Tap the circle to change your photo</p><div class="fm"><input type="text" id="mn" placeholder="First name" value="'+v(myp.name)+'"><input type="text" inputmode="numeric" id="ma" placeholder="Age" value="'+v(myp.age)+'"><input type="text" id="mc2" placeholder="City, Country" value="'+v(myp.city)+'"><input type="text" id="mb" placeholder="A line about you" maxlength="200" value="'+v(myp.bio)+'"><button class="sb e" id="sv">Save</button><p class="err" id="er"></p></div>';
+ $("pf").onchange=async function(){var f=this.files[0];if(!f)return;toast("Uploading photo…");
+  try{var b=await resizeImg(f),pth=await uploadPhoto(b);var r=await sb.from("profiles").update({photo_path:pth}).eq("id",me.id);if(r.error)throw r.error;myp.photo_path=pth;myp.photo=null;await sign([myp]);toast("Photo updated");ME()}catch(e){toast("Photo upload failed")}};
+ $("sv").onclick=async function(){var n=$("mn").value.trim(),age=parseInt($("ma").value,10),er=$("er");
+  if(!n){er.textContent="Please enter your first name.";return}
+  if(!(age>=18)){er.textContent="You must be 18 or older.";return}
+  var row={name:n,age:age,city:$("mc2").value.trim(),bio:$("mb").value.trim()};
+  var r=await sb.from("profiles").update(row).eq("id",me.id);
+  if(r.error){er.textContent=r.error.message;return}
+  Object.assign(myp,row);er.textContent="";toast("Saved ✓")};
+}
 function draw(){
  var m=$("main");
  if(view=="d"){
   if(i>=list.length){m.innerHTML='<div class="empty"><h2>No one new right now</h2><p>Check back soon, or invite friends to join Be My Love.</p></div>';return}
   var p=list[i];
-  m.innerHTML='<div class="profile"><div class="pic" style="background:'+grad(p)+'"><div class="ini">'+esc(p.name[0])+'</div><div><h2>'+esc(p.name)+(p.age?", "+p.age:"")+'</h2><span>'+esc(p.city||"")+'</span></div></div><div class="bio">'+esc(p.bio||"")+'</div><div class="tags"></div></div><div class="actions"><button class="pass" id="bp">Pass</button><button class="pass" id="bm">Message</button><button class="like" id="bl">Like</button></div>';
+  m.innerHTML='<div class="profile"><div class="pic" style="background:'+bg(p)+'"><div class="ini">'+(p.photo?"":esc(p.name[0]))+'</div><div><h2>'+esc(p.name)+(p.age?", "+p.age:"")+'</h2><span>'+esc(p.city||"")+'</span></div></div><div class="bio">'+esc(p.bio||"")+'</div><div class="tags"></div></div><div class="actions"><button class="pass" id="bp">Pass</button><button class="pass" id="bm">Message</button><button class="like" id="bl">Like</button></div>';
   $("bp").onclick=function(){i++;draw()};$("bl").onclick=like;
   $("bm").onclick=function(){open=p.id;setTab("c");draw()};
- }else if(!open){
+ }else if(view=="m"){ME()}else if(!open){
   var ids=[];msgs.slice().reverse().forEach(function(x){var o=x.sender_id==me.id?x.receiver_id:x.sender_id;if(ids.indexOf(o)<0)ids.push(o)});
   likedIds.forEach(function(o){if(ids.indexOf(o)<0)ids.push(o)});
   ids=ids.filter(function(o){return people[o]});
   if(!ids.length){m.innerHTML='<div class="empty"><h2>No chats yet</h2><p>Tap Message on anyone in Discover. Chatting is free.</p></div>';return}
-  m.innerHTML=ids.map(function(o){var p=people[o],l=conv(o).slice(-1)[0];return '<button class="row" data-k="'+o+'"><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><span><b>'+esc(p.name)+'</b><small>'+esc(l?prev(l):"Say hi")+'</small></span></button>'}).join("");
+  m.innerHTML=ids.map(function(o){var p=people[o],l=conv(o).slice(-1)[0];return '<button class="row" data-k="'+o+'"><span class="av" style="background:'+bg(p)+'">'+(p.photo?"":esc(p.name[0]))+'</span><span><b>'+esc(p.name)+'</b><small>'+esc(l?prev(l):"Say hi")+'</small></span></button>'}).join("");
   m.querySelectorAll(".row").forEach(function(b){b.onclick=function(){open=b.dataset.k;draw()}});
  }else thread();
 }
@@ -273,7 +299,7 @@ var EM="😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 �
 function kindOf(f){var n=f.name||"";if(f.type.indexOf("video")==0)return"video";if(f.type.indexOf("image")==0)return"image";if(f.type.indexOf("audio")==0||/\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(n))return"audio";return"file"}
 function thread(){
  var p=people[open],to=open,m=$("main");
- m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+grad(p)+'">'+esc(p.name[0])+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><button class="ic" id="em" aria-label="Emoji and stickers">😊</button><input id="in" placeholder="Message" aria-label="Message"><span id="rt" hidden></span><button class="ic" id="cl" aria-label="Attach">📎</button><button class="ic" id="cm" aria-label="Camera">📷</button><button class="ic" id="mc" aria-label="Hold to record voicemail">🎤</button></div><div class="sheet" id="sh" hidden><button data-o="1"><b>🖼️</b>Gallery</button><button data-o="2"><b>📷</b>Camera</button><button data-o="3"><b>🎧</b>Audio</button><button data-o="4"><b>📄</b>Document</button><button data-o="5"><b>📍</b>Location</button></div><div class="pn" id="pn" hidden><div class="pt"><button data-t="e">Emoji</button><button data-t="s">Stickers</button><button data-t="g">GIF</button></div><div id="pb"></div></div><input type="file" id="f1" accept="image/*,video/*" hidden><input type="file" id="f2" accept="image/*,video/*" capture="environment" hidden><input type="file" id="f3" accept="audio/*" hidden><input type="file" id="f4" hidden></div>';
+ m.innerHTML='<div class="thread"><div class="thead"><button class="back" id="bk" aria-label="Back to chats">‹</button><span class="av" style="background:'+bg(p)+'">'+(p.photo?"":esc(p.name[0]))+'</span><b>'+esc(p.name)+'</b><button class="call" id="cv">Voice</button><button class="call" id="cc">Video</button></div><div class="msgs" id="ms"></div><div class="eb" id="eb" hidden><span>Editing message</span><button id="ec">Cancel</button></div><div class="compose"><button class="ic" id="em" aria-label="Emoji and stickers">😊</button><input id="in" placeholder="Message" aria-label="Message"><span id="rt" hidden></span><button class="ic" id="cl" aria-label="Attach">📎</button><button class="ic" id="cm" aria-label="Camera">📷</button><button class="ic" id="mc" aria-label="Hold to record voicemail">🎤</button></div><div class="sheet" id="sh" hidden><button data-o="1"><b>🖼️</b>Gallery</button><button data-o="2"><b>📷</b>Camera</button><button data-o="3"><b>🎧</b>Audio</button><button data-o="4"><b>📄</b>Document</button><button data-o="5"><b>📍</b>Location</button></div><div class="pn" id="pn" hidden><div class="pt"><button data-t="e">Emoji</button><button data-t="s">Stickers</button><button data-t="g">GIF</button></div><div id="pb"></div></div><input type="file" id="f1" accept="image/*,video/*" hidden><input type="file" id="f2" accept="image/*,video/*" capture="environment" hidden><input type="file" id="f3" accept="audio/*" hidden><input type="file" id="f4" hidden></div>';
  renderMsgs();
  var ed=null,mn=null,tm=null,px=0,py=0,sx=0,t0=0,tt=null,rec=null,rch=[],keep=false,hold=false,canc=false,tab="e";
  var inE=$("in"),mc=$("mc"),rtE=$("rt"),ebE=$("eb");
