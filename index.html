@@ -113,6 +113,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sb.p{background:var(--card);color:var(--ink)}
 .ph{width:110px;height:110px;border-radius:50%;background:var(--card) center/cover no-repeat;border:2px dashed var(--line);display:grid;place-items:center;font-size:34px;margin:8px auto 8px;cursor:pointer;overflow:hidden}
 .fm input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
+#ov{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.cl{margin:auto;text-align:center;padding:24px;width:100%;max-width:420px}
+.cl .big2{width:120px;height:120px;font-size:48px;margin:0 auto 16px}
+.cl h2{font-size:26px;margin-bottom:6px}.cl p{color:var(--muted);margin-bottom:24px}
+.row2{display:flex;gap:12px}.row2 .sb{flex:1}
+.cf{flex:1;display:flex;flex-direction:column;min-height:0}
+.cb{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.cb b{flex:1}.cb .sb{width:auto;margin:0;padding:10px 18px}
+.cf iframe{flex:1;border:0;width:100%;min-height:0}
+.shop{display:flex;flex-direction:column;padding:18px;max-width:480px;width:100%;margin:0 auto;overflow-y:auto}
+.plan{display:flex;justify-content:space-between;align-items:center;padding:16px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px "DM Sans",sans-serif;cursor:pointer;width:100%}
 dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,5,25,.6)}
 dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -130,6 +141,7 @@ dialog button{border:0;border-radius:99px;padding:13px 20px;font:700 16px "DM Sa
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8356F"/><stop offset="1" stop-color="#F59A5C"/></linearGradient></defs></svg>
 <dialog id="idlg"><h2>Your app icon</h2><div class="big" id="ibig"></div><div class="home l"><div class="ap" id="ia"></div></div><div class="home d"><div class="ap" id="ib"></div></div><p style="margin:12px 0;color:var(--muted);font-size:14px">This is how it looks on a phone home screen, in light and dark.</p><button id="iok">Close</button></dialog>
+<div id="ov" hidden></div>
 <dialog id="mdlg"><div id="mb"></div></dialog>
 <dialog id="dlg"><h2 id="dt">Calls are the paid part</h2><p id="dp"></p><button id="dok">Got it</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -226,7 +238,7 @@ async function boot(){
  var q=await sb.from("profiles").select("*").eq("id",me.id).maybeSingle();
  if(!q.data){$("auth").hidden=false;authView("p",me.user_metadata&&me.user_metadata.name);return}
  myp=q.data;await sign([myp]);$("auth").hidden=true;
- await loadAll();open=null;setTab("d");draw();subscribe();
+ await loadAll();open=null;setTab("d");draw();subscribe();checkPay();
 }
 async function loadAll(){
  var a=await sb.from("likes").select("to_id").eq("from_id",me.id);likedIds=(a.data||[]).map(function(x){return x.to_id});
@@ -243,7 +255,7 @@ async function loadMsgs(){
  if(need.length){var pr=await sb.from("profiles").select("*").in("id",need);(pr.data||[]).forEach(function(p){people[p.id]=p});await sign(pr.data||[])}
  if(view=="c"){if(open)renderMsgs();else draw()}
 }
-function subscribe(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){loadMsgs()}).subscribe()}
+function subscribe(){if(ch)return;ch=sb.channel("m").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(){loadMsgs()}).on("postgres_changes",{event:"INSERT",schema:"public",table:"calls"},onCall).subscribe()}
 function conv(o){return msgs.filter(function(x){return x.sender_id==o||x.receiver_id==o})}
 function prev(l){return l.kind=="text"?l.body:({image:"📷 Photo",video:"🎬 Video",voice:"🎤 Voicemail",audio:"🎵 Music",file:"📄 File"})[l.kind]}
 
@@ -259,7 +271,8 @@ function resizeImg(f){return new Promise(function(ok,no){var im=new Image(),u=UR
 async function uploadPhoto(b){var pth=me.id+"/avatar-"+Date.now()+".jpg";var r=await sb.storage.from("media").upload(pth,b,{contentType:"image/jpeg"});if(r.error)throw r.error;return pth}
 function ME(){
  var m=$("main"),v=function(x){return esc(x==null?"":x)};
- m.innerHTML='<label class="ph" id="phl" style="'+(myp.photo?"background-image:url('"+esc(myp.photo)+"')":"")+'"><span id="pi2">'+(myp.photo?"":"📷")+'</span><input type="file" accept="image/*" id="pf" hidden></label><p class="small" style="margin:0 0 14px">Tap the circle to change your photo</p><div class="fm"><input type="text" id="mn" placeholder="First name" value="'+v(myp.name)+'"><input type="text" inputmode="numeric" id="ma" placeholder="Age" value="'+v(myp.age)+'"><input type="text" id="mc2" placeholder="City, Country" value="'+v(myp.city)+'"><input type="text" id="mb" placeholder="A line about you" maxlength="200" value="'+v(myp.bio)+'"><button class="sb e" id="sv">Save</button><p class="err" id="er"></p></div>';
+ m.innerHTML='<label class="ph" id="phl" style="'+(myp.photo?"background-image:url('"+esc(myp.photo)+"')":"")+'"><span id="pi2">'+(myp.photo?"":"📷")+'</span><input type="file" accept="image/*" id="pf" hidden></label><p class="small" style="margin:0 0 14px">Tap the circle to change your photo</p><div id="wl"></div><div class="fm"><input type="text" id="mn" placeholder="First name" value="'+v(myp.name)+'"><input type="text" inputmode="numeric" id="ma" placeholder="Age" value="'+v(myp.age)+'"><input type="text" id="mc2" placeholder="City, Country" value="'+v(myp.city)+'"><input type="text" id="mb" placeholder="A line about you" maxlength="200" value="'+v(myp.bio)+'"><button class="sb e" id="sv">Save</button><p class="err" id="er"></p></div>';
+ loadWallet().then(function(){var e=$("wl");if(!e)return;e.innerHTML='<p class="small" style="margin:0 0 10px">'+esc(walletLine())+'</p><button class="sb e" id="bw">Buy call time</button>';$("bw").onclick=shop});
  $("pf").onchange=async function(){var f=this.files[0];if(!f)return;toast("Uploading photo…");
   try{var b=await resizeImg(f),pth=await uploadPhoto(b);var r=await sb.from("profiles").update({photo_path:pth}).eq("id",me.id);if(r.error)throw r.error;myp.photo_path=pth;myp.photo=null;await sign([myp]);toast("Photo updated");ME()}catch(e){toast("Photo upload failed")}};
  $("sv").onclick=async function(){var n=$("mn").value.trim(),age=parseInt($("ma").value,10),er=$("er");
@@ -270,6 +283,60 @@ function ME(){
   if(r.error){er.textContent=r.error.message;return}
   Object.assign(myp,row);er.textContent="";toast("Saved ✓")};
 }
+var cur=null,ovT=null,pollT=null,wal=null;
+async function fn(name,body){var r=await sb.functions.invoke(name,{body:body});if(r.error){var m=null;try{m=await r.error.context.json()}catch(e){}return{error:(m&&m.error)||"failed",message:m&&m.message}}return r.data||{}}
+function showOv(html){var o=$("ov");o.innerHTML=html;o.hidden=false}
+function ovClose(){clearInterval(ovT);clearInterval(pollT);$("ov").hidden=true;$("ov").innerHTML="";cur=null}
+async function loadWallet(){var q=await sb.from("wallets").select("*").eq("user_id",me.id).maybeSingle();wal=q.data}
+function walletLine(){if(!wal)return"";var t=[];if(wal.pass_until&&new Date(wal.pass_until)>new Date())t.push("Unlimited pass until "+new Date(wal.pass_until).toLocaleDateString());t.push(Math.floor(wal.minutes)+" call minutes");if(!wal.free_voice_used)t.push("free voice call (5 min)");if(!wal.free_video_used)t.push("free video call (5 min)");return t.join(" · ")}
+function callErr(e){
+ if(e=="no_credit"){shop();return}
+ var m={daily_cap:["Daily limit reached","Passes cover up to 3 hours of calls a day. Try again tomorrow."],busy:["Line is busy","One of you is already in a call. Try again in a minute."],calls_not_ready:["Calls aren’t ready yet","Please try again later."],no_user:["Person not found","This profile is no longer available."]}[e]||["Could not start the call","Please try again."];
+ dlg(m[0],m[1])}
+async function startCall(kind,to){
+ if(cur)return;var p=people[to];if(!p)return;
+ toast("Calling…");
+ var r=await fn("calls",{action:"start",to:to,kind:kind});
+ if(r.error){callErr(r.error);return}
+ cur={id:r.call_id,role:"caller",kind:kind,room:r.room_url,allowed:r.allowed_seconds,name:p.name};
+ showOv('<div class="cl"><div class="av big2" style="background:'+bg(p)+'">'+(p.photo?"":esc(p.name[0]))+'</div><h2>Calling '+esc(p.name)+'…</h2><p>'+(r.funding=="free"?"Your free "+kind+" call (5 minutes)":r.funding=="pass"?"Using your unlimited pass":"Using your call minutes")+'</p><button class="sb p" id="cx">Cancel</button></div>');
+ $("cx").onclick=async function(){var id=cur.id;ovClose();await fn("calls",{action:"decline",call_id:id})};
+ pollT=setInterval(pollCall,2500)}
+async function pollCall(){
+ if(!cur)return;var id=cur.id;
+ var q=await sb.from("calls").select("status").eq("id",id).maybeSingle();if(!q.data||!cur||cur.id!=id)return;var s=q.data.status;
+ if(s=="active"&&cur.role=="caller"&&!cur.joined){cur.joined=true;joinFrame()}
+ else if(s=="declined"){ovClose();toast("Call declined")}
+ else if(s=="missed"){ovClose();toast(cur&&cur.role=="callee"?"Missed call":"No answer")}
+ else if(s=="ended"){ovClose();toast("Call ended");loadWallet()}}
+function joinFrame(){
+ clearInterval(pollT);var t0=Date.now(),c=cur;
+ showOv('<div class="cf"><div class="cb"><b>'+esc(c.name)+'</b><span id="ct"></span><button class="sb e" id="ce">End call</button></div><iframe src="'+esc(c.room)+'" allow="camera; microphone; autoplay; display-capture; fullscreen"></iframe></div>');
+ var end=async function(){var id=c.id;ovClose();toast("Call ended");await fn("calls",{action:"end",call_id:id});loadWallet()};
+ $("ce").onclick=end;
+ ovT=setInterval(function(){var rem=c.allowed-Math.floor((Date.now()-t0)/1000);if(rem<=0){end();return}var e=$("ct");if(e)e.textContent=Math.floor(rem/60)+":"+("0"+rem%60).slice(-2)+" left"},1000);
+ pollT=setInterval(pollCall,4000)}
+async function onCall(pl){
+ var c=pl.new;if(!c||c.callee_id!=me.id||c.status!="ringing"||cur)return;
+ var p=people[c.caller_id];
+ if(!p){var q=await sb.from("profiles").select("*").eq("id",c.caller_id).maybeSingle();p=q.data;if(!p)return;await sign([p]);people[p.id]=p}
+ if(cur)return;
+ cur={id:c.id,role:"callee",kind:c.kind,name:p.name,allowed:c.allowed_seconds};
+ showOv('<div class="cl"><div class="av big2" style="background:'+bg(p)+'">'+(p.photo?"":esc(p.name[0]))+'</div><h2>'+esc(p.name)+'</h2><p>Incoming '+c.kind+' call</p><div class="row2"><button class="sb p" id="cd">Decline</button><button class="sb e" id="ca">Accept</button></div></div>');
+ $("cd").onclick=async function(){var id=cur.id;ovClose();await fn("calls",{action:"decline",call_id:id})};
+ $("ca").onclick=async function(){var r=await fn("calls",{action:"answer",call_id:cur.id});if(r.error||!r.room_url){ovClose();toast("Call is no longer available");return}cur.room=r.room_url;cur.allowed=r.allowed_seconds;cur.joined=true;joinFrame()};
+ pollT=setInterval(pollCall,2500)}
+async function shop(){
+ var q=await sb.from("plans").select("*").eq("active",true).order("sort"),pl=q.data||[];
+ await loadWallet();
+ showOv('<div class="shop"><button class="lnk" id="sx" style="align-self:flex-start">✕ Close</button><h2>Call time</h2><p class="tag" style="text-align:left;margin:0 0 12px">'+esc(walletLine())+'</p>'+pl.map(function(x){return'<button class="plan" data-id="'+esc(x.id)+'"><b>'+esc(x.name)+'</b><span>'+(x.price_ghs_pesewas?"GH₵ "+(x.price_ghs_pesewas/100).toLocaleString():"price not set")+'</span></button>'}).join("")+'<p class="small" style="margin-top:6px">Passes cover up to 3 hours of calls a day. Chatting is always free.</p><p class="err" id="er"></p></div>');
+ $("sx").onclick=ovClose;
+ $("ov").querySelectorAll(".plan").forEach(function(b){b.onclick=async function(){var er=$("er");er.textContent="Opening payment…";var r=await fn("pay",{action:"checkout",plan_id:b.dataset.id,return_url:location.origin+location.pathname});if(r.error){er.textContent=r.error=="price_not_set"?"This price is not set yet.":"Could not start the payment. "+(r.message||"");return}location.href=r.url}})}
+async function checkPay(){
+ var ref=new URLSearchParams(location.search).get("reference");if(!ref)return;
+ history.replaceState(null,"",location.pathname);toast("Checking your payment…");
+ var r=await fn("pay",{action:"verify",reference:ref});
+ if(r.paid){toast("Payment received ✓");await loadWallet()}else toast("Payment not completed")}
 function draw(){
  var m=$("main");
  if(view=="d"){
@@ -386,7 +453,7 @@ function thread(){
  inE.oninput=typing;inE.onkeydown=function(e){if(e.key=="Enter")send()};
  inE.onfocus=closeAll;
  var msg="Chat, likes and voicemail stay free. Voice and video calls are the only paid feature. Calls are coming soon.";
- $("cv").onclick=function(){dlg("Voice calls are paid",msg)};$("cc").onclick=function(){dlg("Video calls are paid",msg)};
+ $("cv").onclick=function(){startCall("voice",to)};$("cc").onclick=function(){startCall("video",to)};
  typing();
 }
 boot();
