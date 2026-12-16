@@ -128,6 +128,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .cf iframe{flex:1;border:0;width:100%;min-height:0}
 .shop{display:flex;flex-direction:column;padding:18px;max-width:480px;width:100%;margin:0 auto;overflow-y:auto}
 .plan{display:flex;justify-content:space-between;align-items:center;padding:16px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px "DM Sans",sans-serif;cursor:pointer;width:100%}
+.lk{flex:1;position:relative;background:#000;min-height:0}
+.lk #rv{width:100%;height:100%;object-fit:cover;display:block}
+.lk #lv{position:absolute;right:12px;bottom:12px;width:96px;height:128px;object-fit:cover;border-radius:12px;border:2px solid #fff;background:#222}
+.lw{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:18px;text-align:center;padding:20px}
+.ctl{display:flex;gap:16px;justify-content:center;padding:12px;background:var(--card)}
+.ic2{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
 dialog{border:0;border-radius:24px;padding:24px;max-width:340px;width:calc(100% - 40px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,5,25,.6)}
 dialog h2{margin-bottom:8px}dialog p{margin-bottom:12px}
@@ -149,6 +155,7 @@ dialog button{border:0;border-radius:99px;padding:13px 20px;font:700 16px "DM Sa
 <dialog id="mdlg"><div id="mb"></div></dialog>
 <dialog id="dlg"><h2 id="dt">Calls are the paid part</h2><p id="dp"></p><button id="dok">Got it</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.9.2/dist/livekit-client.umd.js"></script>
 <script>
 var SB="https://tyfdeshsxvrfswfkprts.supabase.co",KEY="sb_publishable_OyTMKwCUr5kEMwBEtHHFyg_L4u18Q6z";
 var sb=supabase.createClient(SB,KEY);
@@ -290,7 +297,7 @@ function ME(){
 var cur=null,ovT=null,pollT=null,wal=null;
 async function fn(name,body){var r=await sb.functions.invoke(name,{body:body});if(r.error){var m=null;try{m=await r.error.context.json()}catch(e){}return{error:(m&&m.error)||"failed",message:m&&m.message}}return r.data||{}}
 function showOv(html){var o=$("ov");o.innerHTML=html;o.hidden=false}
-function ovClose(){clearInterval(ovT);clearInterval(pollT);$("ov").hidden=true;$("ov").innerHTML="";cur=null}
+function ovClose(){if(cur&&cur.cleanup){try{cur.cleanup()}catch(e){}}clearInterval(ovT);clearInterval(pollT);$("ov").hidden=true;$("ov").innerHTML="";cur=null}
 async function loadWallet(){var q=await sb.from("wallets").select("*").eq("user_id",me.id).maybeSingle();wal=q.data}
 function walletLine(){if(!wal)return"";var t=[];if(wal.pass_until&&new Date(wal.pass_until)>new Date())t.push("Unlimited pass until "+new Date(wal.pass_until).toLocaleDateString());t.push(Math.floor(wal.minutes)+" call minutes");if(!wal.free_voice_used)t.push("free voice call (5 min)");if(!wal.free_video_used)t.push("free video call (5 min)");return t.join(" · ")}
 function callErr(e){
@@ -302,7 +309,7 @@ async function startCall(kind,to){
  toast("Calling…");
  var r=await fn("calls",{action:"start",to:to,kind:kind});
  if(r.error){callErr(r.error);return}
- cur={id:r.call_id,role:"caller",kind:kind,room:r.room_url,allowed:r.allowed_seconds,name:p.name};
+ cur={id:r.call_id,role:"caller",kind:kind,info:{url:r.url,token:r.token},allowed:r.allowed_seconds,name:p.name};
  showOv('<div class="cl"><div class="av big2" style="background:'+bg(p)+'">'+(p.photo?"":esc(p.name[0]))+'</div><h2>Calling '+esc(p.name)+'…</h2><p>'+(r.funding=="free"?"Your free "+kind+" call (5 minutes)":r.funding=="pass"?"Using your unlimited pass":"Using your call minutes")+'</p><button class="sb p" id="cx">Cancel</button></div>');
  $("cx").onclick=async function(){var id=cur.id;ovClose();await fn("calls",{action:"decline",call_id:id})};
  pollT=setInterval(pollCall,2500)}
@@ -314,12 +321,32 @@ async function pollCall(){
  else if(s=="missed"){ovClose();toast(cur&&cur.role=="callee"?"Missed call":"No answer")}
  else if(s=="ended"){ovClose();toast("Call ended");loadWallet()}}
 function joinFrame(){
- clearInterval(pollT);var t0=Date.now(),c=cur;
- showOv('<div class="cf"><div class="cb"><b>'+esc(c.name)+'</b><span id="ct"></span><button class="sb e" id="ce">End call</button></div><iframe src="'+esc(c.room)+'" allow="camera; microphone; autoplay; display-capture; fullscreen"></iframe></div>');
- var end=async function(){var id=c.id;ovClose();toast("Call ended");await fn("calls",{action:"end",call_id:id});loadWallet()};
+ clearInterval(pollT);
+ var t0=Date.now(),c=cur,video=c.kind=="video",room=null,els=[],done=false,micOn=true,camOn=true;
+ showOv('<div class="cf"><div class="cb"><b>'+esc(c.name)+'</b><span id="ct"></span><button class="sb e" id="ce">End call</button></div><div class="lk"><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted'+(video?"":' style="display:none"')+'></video><div class="lw" id="lw">Connecting…</div></div><div class="ctl"><button class="ic2" id="cmic" aria-label="Mute">🎤</button>'+(video?'<button class="ic2" id="ccam" aria-label="Camera">📷</button>':"")+'</div></div>');
+ c.cleanup=function(){done=true;try{room&&room.disconnect()}catch(e){}els.forEach(function(e){e.remove()})};
+ var end=async function(){if(done&&!cur)return;var id=c.id;ovClose();toast("Call ended");await fn("calls",{action:"end",call_id:id});loadWallet()};
  $("ce").onclick=end;
  ovT=setInterval(function(){var rem=c.allowed-Math.floor((Date.now()-t0)/1000);if(rem<=0){end();return}var e=$("ct");if(e)e.textContent=Math.floor(rem/60)+":"+("0"+rem%60).slice(-2)+" left"},1000);
- pollT=setInterval(pollCall,4000)}
+ pollT=setInterval(pollCall,4000);
+ (async function(){
+  try{
+   var L=window.LivekitClient;if(!L)throw new Error("sdk");
+   room=new L.Room({adaptiveStream:true,dynacast:true});
+   room.on(L.RoomEvent.TrackSubscribed,function(tr){
+    var w=$("lw");
+    if(tr.kind=="video"){tr.attach($("rv"));if(w)w.hidden=true}
+    else{var a=tr.attach();a.style.display="none";document.body.appendChild(a);els.push(a);if(w&&!video)w.textContent="Connected 🎧"}});
+   room.on(L.RoomEvent.ParticipantDisconnected,function(){if(!done)end()});
+   await room.connect(c.info.url,c.info.token);
+   var w2=$("lw");if(w2)w2.textContent="Waiting for "+c.name+"…";
+   await room.localParticipant.setMicrophoneEnabled(true);
+   if(video){await room.localParticipant.setCameraEnabled(true);var pub=room.localParticipant.getTrackPublication(L.Track.Source.Camera);if(pub&&pub.videoTrack)pub.videoTrack.attach($("lv"))}
+   var mb=$("cmic");if(mb)mb.onclick=function(){micOn=!micOn;room.localParticipant.setMicrophoneEnabled(micOn);mb.textContent=micOn?"🎤":"🔇"};
+   var cb=$("ccam");if(cb)cb.onclick=function(){camOn=!camOn;room.localParticipant.setCameraEnabled(camOn);cb.textContent=camOn?"📷":"🚫"};
+  }catch(e){if(!done){toast("Could not start the call. Please allow microphone and camera.");end()}}
+ })();
+}
 async function onCall(pl){
  var c=pl.new;if(!c||c.callee_id!=me.id||c.status!="ringing"||cur)return;
  var p=people[c.caller_id];
@@ -328,7 +355,7 @@ async function onCall(pl){
  cur={id:c.id,role:"callee",kind:c.kind,name:p.name,allowed:c.allowed_seconds};
  showOv('<div class="cl"><div class="av big2" style="background:'+bg(p)+'">'+(p.photo?"":esc(p.name[0]))+'</div><h2>'+esc(p.name)+'</h2><p>Incoming '+c.kind+' call</p><div class="row2"><button class="sb p" id="cd">Decline</button><button class="sb e" id="ca">Accept</button></div></div>');
  $("cd").onclick=async function(){var id=cur.id;ovClose();await fn("calls",{action:"decline",call_id:id})};
- $("ca").onclick=async function(){var r=await fn("calls",{action:"answer",call_id:cur.id});if(r.error||!r.room_url){ovClose();toast("Call is no longer available");return}cur.room=r.room_url;cur.allowed=r.allowed_seconds;cur.joined=true;joinFrame()};
+ $("ca").onclick=async function(){var r=await fn("calls",{action:"answer",call_id:cur.id});if(r.error||!r.token){ovClose();toast("Call is no longer available");return}cur.info={url:r.url,token:r.token};cur.allowed=r.allowed_seconds;cur.joined=true;joinFrame()};
  pollT=setInterval(pollCall,2500)}
 async function shop(){
  var q=await sb.from("plans").select("*").eq("active",true).order("sort"),pl=q.data||[];
